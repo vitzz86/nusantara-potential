@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nusantara Potential | Investment Intelligence Platform</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+
+<!-- ── LOADER ──────────────────────────────────────────────── -->
+<div id="loader">
+  <div class="loader-logo">Nusantara <span>Potential</span></div>
+  <div class="loader-sub">Investment Intelligence Platform · BPS + BKPM 2025</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+  <div class="loader-msg" id="loader-msg">Loading province data…</div>
+</div>
+
+<!-- ── MAP ─────────────────────────────────────────────────── -->
+<div id="map-canvas"></div>
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header id="header">
+  <!-- Row 1: Brand · KPIs · Live pill -->
+  <div class="header-row header-row-main">
+    <div class="hd-brand">
+      <div class="hd-logo">Nusantara <span>Potential</span></div>
+      <div class="hd-sub">Investment Intelligence · 38 Provinces · 2025</div>
+    </div>
+    <div id="kpi-bar"></div>
+    <div class="hd-right">
+      <div class="hd-pill"><span class="live-dot"></span>Live · 2025 Data</div>
+    </div>
+  </div>
+
+  <!-- Row 2: Top tab bar (was a floating bubble; now docked in header) -->
+  <div class="header-row header-row-tabs">
+    <div id="top-tab-bar">
+      <div class="ttb-group">
+        <button class="ttb-pill active" data-basemap="dark">🌙 Dark</button>
+        <button class="ttb-pill" data-basemap="satellite">🛰 Satellite</button>
+        <button class="ttb-pill" data-basemap="terrain">🗺 Light</button>
+      </div>
+      <div class="ttb-sep"></div>
+      <label class="ttb-toggle">
+        <div class="toggle-sw">
+          <input type="checkbox" id="toggle-kek" checked>
+          <span class="toggle-track"></span>
+        </div>
+        <span>KEK Markers</span>
+      </label>
+      <div class="ttb-sep"></div>
+      <button class="ttb-btn" onclick="NP.DataTable.toggle()">📊 Data Explorer</button>
+      <button class="ttb-btn" onclick="NP.KekExplorer.toggle()">🏭 KEK Explorer</button>
+      <button class="ttb-btn" onclick="NP.Compare.toggle()">⊕ Compare</button>
+      <button class="ttb-btn" onclick="NP.OSSGuide.toggle()">📋 Permit Guide</button>
+      <button class="ttb-btn ttb-gold" onclick="NP.App.openCalculator()">🧮 Investment Recommendation</button>
+      <button class="ttb-btn" onclick="NP.Methodology.openModal()">📖 Methodology</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── LEFT PANEL ───────────────────────────────────────────── -->
+<div id="left-panel">
+
+  <!-- Investability weights -->
+  <div class="lp-block">
+    <div class="lp-block-hdr">
+      <span class="lp-block-title">
+        Dynamic Weights
+        <span class="meth-tip" data-tip="weight_slider">?</span>
+      </span>
+      <button id="reset-weights" class="reset-btn">Reset defaults</button>
+    </div>
+    <div class="lp-block-body">
+      <div id="weight-sliders"></div>
+    </div>
+  </div>
+
+  <!-- Sector legend -->
+  <div class="lp-block lp-block-legend">
+    <div id="sector-legend"></div>
+  </div>
+
+  <!-- Sort + Filter -->
+  <div class="lp-block">
+    <div class="lp-block-hdr">
+      <span class="lp-block-title">
+        Province Rankings
+        <span class="meth-tip" data-tip="dynamic_index">?</span>
+      </span>
+    </div>
+    <div class="lp-block-body" style="padding-bottom:6px">
+      <div style="font-size:9px;color:var(--tx-muted);margin-bottom:5px;font-weight:500">Sort by</div>
+      <div class="tab-row" style="margin-bottom:8px">
+        <button class="tab-btn active" data-sort="score">Score</button>
+        <button class="tab-btn" data-sort="gdp">GDP</button>
+        <button class="tab-btn" data-sort="fdi">FDI</button>
+        <button class="tab-btn" data-sort="growth">Growth</button>
+        <button class="tab-btn" data-sort="cost">Cost</button>
+      </div>
+      <div style="font-size:9px;color:var(--tx-muted);margin-bottom:5px;font-weight:500">Filter by island</div>
+      <div class="tab-row">
+        <button class="tab-btn active" data-island="all">All</button>
+        <button class="tab-btn" data-island="Sumatera">Sumatera</button>
+        <button class="tab-btn" data-island="Jawa">Jawa</button>
+        <button class="tab-btn" data-island="Kalimantan">Kalimantan</button>
+        <button class="tab-btn" data-island="Sulawesi">Sulawesi</button>
+        <button class="tab-btn" data-island="Maluku">Maluku</button>
+        <button class="tab-btn" data-island="Papua">Papua</button>
+        <button class="tab-btn" data-island="Nusa Tenggara">Nusa Tenggara</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rankings list -->
+  <div id="compare-mode-banner">
+  ● Compare Mode Active<br>
+  Click ⊕ on a province to add it to comparison
+</div>
+<div id="rankings-list"></div>
+</div>
+
+<!-- ── DETAIL PANEL (right) ────────────────────────────────── -->
+<div id="detail-panel">
+  <div id="detail-content"></div>
+</div>
+
+<!-- ── TOOLTIP ──────────────────────────────────────────────── -->
+<div id="tooltip"></div>
+
+<!-- ── LAYER BAR (kept at bottom — province shades) ────────── -->
+<div id="layer-bar-wrap">
+  <div id="layer-bar"></div>
+</div>
+
+<div id="orbit-hint">Drag to pan · Scroll to zoom · Click province for analysis</div>
+
+<!-- ── DATA TABLE PANEL ──────────────────────────────────────── -->
+<div id="datatable-panel">
+  <div class="dt-header">
+    <div>
+      <div class="dt-title">📊 Data Explorer — All 38 Provinces</div>
+      <div class="dt-sub">Click any column header to sort · Click a row to select on map · Hover <span class="meth-tip" style="cursor:default" title="">?</span> icons for methodology details</div>
+    </div>
+    <input class="dt-search" type="text" placeholder="🔍  Search province…" oninput="NP.DataTable.applySearch(this.value)">
+    <div style="display:flex;gap:3px;flex-wrap:wrap">
+      <button class="dt-island-btn active" data-island="all" onclick="NP.DataTable.applyIsland('all')">All</button>
+      <button class="dt-island-btn" data-island="Sumatera" onclick="NP.DataTable.applyIsland('Sumatera')">Sumatera</button>
+      <button class="dt-island-btn" data-island="Jawa" onclick="NP.DataTable.applyIsland('Jawa')">Jawa</button>
+      <button class="dt-island-btn" data-island="Kalimantan" onclick="NP.DataTable.applyIsland('Kalimantan')">Kalimantan</button>
+      <button class="dt-island-btn" data-island="Sulawesi" onclick="NP.DataTable.applyIsland('Sulawesi')">Sulawesi</button>
+      <button class="dt-island-btn" data-island="Papua" onclick="NP.DataTable.applyIsland('Papua')">Papua</button>
+    </div>
+    <button class="panel-close-btn" onclick="NP.DataTable.hide()">✕ Close</button>
+  </div>
+
+  <div class="dt-legend">
+    <span style="font-size:9px;font-weight:600;color:var(--tx-muted)">TIER:</span>
+    <div class="dt-legend-item"><div class="dt-legend-dot" style="background:#2DD4BF"></div>Tier 1 Priority (70+)</div>
+    <div class="dt-legend-item"><div class="dt-legend-dot" style="background:#60A5FA"></div>Tier 2 Selective (55–69)</div>
+    <div class="dt-legend-item"><div class="dt-legend-dot" style="background:#FBBF24"></div>Tier 3 Developing (40–54)</div>
+    <div class="dt-legend-item"><div class="dt-legend-dot" style="background:#FB7185"></div>Tier 4 Pre-Invest (&lt;40)</div>
+    <span style="margin-left:8px;font-size:9px;font-weight:600;color:var(--tx-muted)">COLS:</span>
+    <div class="dt-legend-item"><span style="color:#C9A84C;font-weight:700">Index</span> = Weighted score</div>
+    <div class="dt-legend-item"><span style="color:#60A5FA">Market</span> /
+      <span style="color:#34D399">Infra</span> /
+      <span style="color:#F87171">Cost</span> /
+      <span style="color:#A78BFA">Human</span> = Pillar sub-scores 0–100</div>
+    <span class="meth-tip" data-tip="dynamic_index" style="margin-left:4px">?</span>
+  </div>
+
+  <div class="dt-table-wrap">
+    <table id="dt-table">
+      <thead><tr id="dt-thead-row"></tr></thead>
+      <tbody id="dt-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="dt-source-legend">
+    📚 <strong style="color:var(--tx-secondary)">Data Sources:</strong>
+    GDP / Growth: BPS Berita Resmi Statistik Feb 2026 ·
+    HDI: BPS Press Release 5 Nov 2025 ·
+    Poverty: BPS Susenas Mar 2025 ·
+    FDI / Total Investment: BKPM Siaran Pers Jan 2026 ·
+    UMP 2025: Kemnaker SE No.M/20/HK.04/XI/2024 ·
+    Infrastructure Scores: BAPPENAS Regional Competitiveness Index 2022–2023 ·
+    Land Prices: KJPP Benchmark Survey 2024 ·
+    Logistics: World Bank LPI + BKPM 2024 ·
+    KEK Data: Dewan Nasional KEK Laporan Perkembangan 2024 (April 2025) ·
+    New Provinces: UU No.14–17 Tahun 2022 ·
+    Score Formula: Nusantara Potential Research v1.0
+  </div>
+</div>
+
+<!-- ── KEK EXPLORER PANEL ─────────────────────────────────────── -->
+<div id="kek-panel">
+  <div class="kek-pane-header">
+    <div>
+      <div class="kek-pane-title">🏭 KEK Explorer — Indonesia's Special Economic Zones</div>
+      <div class="kek-pane-sub">24 active KEK · IDR 263.4T cumulative investment · 403 active businesses · Source: Dewan Nasional KEK Apr 2025 <span class="meth-tip" data-tip="kek">?</span></div>
+    </div>
+    <div style="display:flex;gap:3px;flex-wrap:wrap" id="kek-type-filter"></div>
+    <button class="panel-close-btn" onclick="NP.KekExplorer.hide()">✕ Close</button>
+  </div>
+  <div class="kek-pane-body">
+    <div class="kek-stats-row">
+      <div class="kek-stat"><div class="kek-stat-v">24</div><div class="kek-stat-l">Active KEK Zones</div></div>
+      <div class="kek-stat"><div class="kek-stat-v">IDR 263.4T</div><div class="kek-stat-l">Cumulative Investment</div></div>
+      <div class="kek-stat"><div class="kek-stat-v">IDR 90.1T</div><div class="kek-stat-l">Investment 2024</div></div>
+      <div class="kek-stat"><div class="kek-stat-v">403</div><div class="kek-stat-l">Active Businesses</div></div>
+      <div class="kek-stat"><div class="kek-stat-v">~140k</div><div class="kek-stat-l">Direct Workers</div></div>
+    </div>
+    <div id="kek-grid"></div>
+  </div>
+</div>
+
+<!-- ── INVESTMENT RECOMMENDATION CALCULATOR ─────────────────── -->
+<div id="calculator-panel">
+  <div class="calc-header">
+    <div class="calc-header-icon">🧮</div>
+    <div class="calc-title">
+      <h3>Investment Recommendation Calculator
+        <span class="meth-tip" data-tip="npv">?</span>
+      </h3>
+      <p>CapEx · OpEx · NPV · IRR · Payback — Nusantara Potential Investment Framework</p>
+    </div>
+    <button id="calc-close" class="panel-close-btn">✕ Close</button>
+  </div>
+  <div class="calc-body">
+    <!-- Col 1: Inputs -->
+    <div class="calc-col" id="calc-col-inputs">
+      <div class="calc-col-title">Setup</div>
+      <p style="font-size:10px;color:var(--tx-muted)">Select a province from the map or ranking list first.</p>
+    </div>
+    <!-- Col 2: CapEx / OpEx results -->
+    <div class="calc-col" id="calc-col-results">
+      <div class="calc-col-title">
+        Capital &amp; Operating Costs
+        <span class="meth-tip" data-tip="capex_land">?</span>
+      </div>
+      <p style="font-size:10px;color:var(--tx-muted)">Results appear after selecting a province and industry.</p>
+    </div>
+    <!-- Col 3: Returns + Verdict -->
+    <div class="calc-col" id="calc-col-verdict">
+      <div class="calc-col-title">
+        Return Analysis &amp; Recommendation
+        <span class="meth-tip" data-tip="irr">?</span>
+      </div>
+      <p style="font-size:10px;color:var(--tx-muted)">Enter an annual revenue estimate to unlock NPV, IRR and recommendation.</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── COMPARE PANEL ──────────────────────────────────────── -->
+<div id="compare-panel">
+  <div class="calc-header">
+    <div class="calc-header-icon">⊕</div>
+    <div class="calc-title">
+      <h3>Province Comparison Tool</h3>
+      <p>Score · Metrics · Industry Cost Side-by-Side · Click ⊕ on any province in the rankings</p>
+    </div>
+    <button id="cmp-close" class="panel-close-btn" onclick="NP.Compare.hide()">✕ Close</button>
+  </div>
+  <div class="cmp-slots-bar" id="cmp-slots-bar">
+    <div class="cmp-slot" id="cmp-slot-a" onclick="NP.Compare.focusSlot('A')">
+      <span class="cmp-slot-hint">Province A — click ⊕ in rankings</span>
+    </div>
+    <div style="display:flex;align-items:center;padding:0 8px;color:var(--tx-muted);font-weight:700;font-size:12px">vs</div>
+    <div class="cmp-slot" id="cmp-slot-b" onclick="NP.Compare.focusSlot('B')">
+      <span class="cmp-slot-hint">Province B — click ⊕ in rankings</span>
+    </div>
+  </div>
+  <div id="cmp-scroll">
+    <div id="cmp-content"></div>
+  </div>
+</div>
+
+<!-- ── OSS PERMIT GUIDE PANEL ─────────────────────────────── -->
+<div id="oss-panel">
+  <div class="calc-header">
+    <div class="calc-header-icon">📋</div>
+    <div class="calc-title">
+      <h3>Business Permit Guide — OSS RBA</h3>
+      <p>Risk-Based Business Licensing (Perizinan Berusaha Berbasis Risiko) · PP No. 5/2021 · UU No. 6/2023</p>
+    </div>
+    <button onclick="NP.OSSGuide.hide()" class="panel-close-btn oss-close-btn">✕ Close</button>
+  </div>
+  <div id="oss-body">
+    <div style="padding:20px;color:var(--tx-muted);font-size:11px">Loading permit guide…</div>
+  </div>
+</div>
+
+<!-- ── SCRIPTS (order matters!) ─────────────────────────────── -->
+<!-- Leaflet JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<!-- Data files -->
+<script src="js/data/geo.js"></script>
+<script src="js/data/provinces.js"></script>
+<script src="js/data/kek.js"></script>
+<script src="js/data/categories.js"></script>
+<script src="js/data/benchmarks.js"></script>
+
+<!-- Core engine -->
+<script src="js/core/scoring.js"></script>
+<script src="js/core/map.js"></script>
+
+<!-- UI modules -->
+<script src="js/ui/methodology.js"></script>
+<script src="js/ui/panels.js"></script>
+<script src="js/ui/detail.js"></script>
+<script src="js/ui/calculator.js"></script>
+<script src="js/ui/datatable.js"></script>
+<script src="js/ui/kek-explorer.js"></script>
+
+<!-- Main app -->
+<script src="js/app.js"></script>
+<script src="js/ui/compare.js"></script>
+<script src="js/ui/oss_guide.js"></script>
+<script src="js/ui/pdf-export.js"></script>
+
+<!-- Loader animation -->
+<script>
+(function() {
+  var bar = document.getElementById('loader-bar');
+  var msg = document.getElementById('loader-msg');
+  var steps = [
+    'Loading 38 province data…',
+    'Computing investability scores…',
+    'Initializing Leaflet map engine…',
+    'Rendering province boundaries…',
+    'Ready!'
+  ];
+  var pct = 0, si = 0;
+  var iv = setInterval(function() {
+    pct += Math.random() * 24 + 6;
+    if (pct > 100) { pct = 100; }
+    bar.style.width = pct + '%';
+    if (si < steps.length) { msg.textContent = steps[si]; si++; }
+    if (pct >= 100) {
+      clearInterval(iv);
+      setTimeout(function() {
+        var el = document.getElementById('loader');
+        if (el) { el.classList.add('hide'); }
+        if (NP.Methodology) { NP.Methodology.init(); }
+      }, 600);
+    }
+  }, 380);
+})();
+</script>
+</body>
+</html>
